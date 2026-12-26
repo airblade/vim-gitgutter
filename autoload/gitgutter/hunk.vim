@@ -359,7 +359,8 @@ endfunction
 
 
 function! s:preview(hunk_diff)
-  if g:gitgutter_preview_win_floating && exists('*nvim_set_current_win') && s:winid != 0
+  if g:gitgutter_preview_win_floating && exists('*nvim_set_current_win')
+        \ && s:winid != 0 && nvim_win_is_valid(s:winid)
     call nvim_set_current_win(s:winid)
     return
   endif
@@ -646,7 +647,9 @@ function! s:enable_staging_from_hunk_preview_window()
   augroup gitgutter_hunk_preview
     autocmd!
     let bufnr = s:winid != 0 ? winbufnr(s:winid) : s:preview_bufnr
-    execute 'autocmd BufWriteCmd <buffer='.bufnr.'> GitGutterStageHunk'
+    if bufnr > 0 && bufexists(bufnr)
+      execute 'autocmd BufWriteCmd <buffer='.bufnr.'> GitGutterStageHunk'
+    endif
   augroup END
 endfunction
 
@@ -659,7 +662,9 @@ endfunction
 
 function! gitgutter#hunk#close_hunk_preview_window()
   let bufnr = s:winid != 0 ? winbufnr(s:winid) : s:preview_bufnr
-  call setbufvar(bufnr, '&modified', 0)
+  if bufnr > 0 && bufexists(bufnr)
+    call setbufvar(bufnr, '&modified', 0)
+  endif
 
   if g:gitgutter_preview_win_floating
     if win_id2win(s:winid) > 0

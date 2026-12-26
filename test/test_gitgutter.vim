@@ -482,6 +482,45 @@ function Test_preview()
 endfunction
 
 
+function Test_reopen_closed_floating_preview()
+  if !has('nvim')
+    return
+  endif
+
+  let preview_win_floating = g:gitgutter_preview_win_floating
+  let eventignore = &eventignore
+  let g:gitgutter_preview_win_floating = 1
+  " The floating window lifecycle is independent of buffer-rename events.
+  set eventignore+=BufFilePre,BufFilePost
+  try
+    let source_buffer = bufnr('')
+    normal 5Gi*
+    GitGutterPreviewHunk
+    let windows = filter(nvim_list_wins(), 'nvim_win_get_config(v:val).relative !=# ""')
+    call assert_equal(1, len(windows))
+    if len(windows) != 1
+      return
+    endif
+
+    let old_preview = windows[0]
+    call nvim_win_close(old_preview, v:true)
+    GitGutterPreviewHunk
+
+    let windows = filter(nvim_list_wins(), 'nvim_win_get_config(v:val).relative !=# ""')
+    call assert_equal(1, len(windows))
+    if len(windows) == 1
+      call assert_notequal(old_preview, windows[0])
+      call assert_equal(['-e', '+*e'], getbufline(nvim_win_get_buf(windows[0]), 1, '$'))
+    endif
+    call assert_true(getbufvar(source_buffer, '&modified'))
+  finally
+    call gitgutter#hunk#close_hunk_preview_window()
+    let g:gitgutter_preview_win_floating = preview_win_floating
+    let &eventignore = eventignore
+  endtry
+endfunction
+
+
 function Test_preview_dos()
   edit! fixture_dos.txt
 
